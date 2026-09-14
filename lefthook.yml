@@ -1,0 +1,44 @@
+# Install with: lefthook install
+# Full run: lefthook run pre-commit --all-files
+pre-commit:
+  parallel: true
+  jobs:
+    - name: golangci-lint
+      glob:
+        - "*.go"
+        - "**/*.go"
+      run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.13.1 run ./...
+
+    - name: go-arch-lint
+      glob:
+        - "cmd/*.go"
+        - "cmd/**/*.go"
+        - "internal/*.go"
+        - "internal/**/*.go"
+        - .go-arch-lint.yml
+      run: go run github.com/fe3dback/go-arch-lint@v1.15.0 check --project-path .
+
+    - name: go-unit-tests
+      glob:
+        - "*.go"
+        - "**/*.go"
+      run: go test -race -cover ./...
+
+    - name: backend-diff-coverage
+      glob:
+        - "cmd/*.go"
+        - "cmd/**/*.go"
+        - "internal/*.go"
+        - "internal/**/*.go"
+      run: python3 scripts/backend-diff-coverage.py --threshold 80
+
+    - name: govulncheck
+      glob:
+        - "*.go"
+        - "**/*.go"
+      run: go run golang.org/x/vuln/cmd/govulncheck@v1.3.0 ./...
+
+    - name: vacuum-openapi
+      glob:
+        - api/openapi.yaml
+      run: go run github.com/daveshanley/vacuum@v0.29.2 lint --no-banner --no-style --no-update-check --ruleset vacuum.ruleset.yaml --fail-severity warn api/openapi.yaml

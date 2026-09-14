@@ -1135,8 +1135,8 @@ func configureGitEnvironment(t *testing.T) {
 	t.Setenv("GIT_COMMITTER_NAME", "SimpleSWE Worker")
 	t.Setenv("GIT_COMMITTER_EMAIL", "worker@simpleswe.invalid")
 	t.Setenv("GIT_TERMINAL_PROMPT", "0")
-	// Fixture repositories have no pre-commit config; allow their child commits without disabling the outer hook.
-	t.Setenv("PRE_COMMIT_ALLOW_NO_CONFIG", "1")
+	// Fixture repositories have no lefthook config; keep their child commits from firing any inherited hooks.
+	t.Setenv("LEFTHOOK", "0")
 	// A push without an explicit refspec must fail, so a passing pipeline proves
 	// it selected the task branch rather than relying on Git's push default.
 	t.Setenv("GIT_CONFIG_COUNT", "1")

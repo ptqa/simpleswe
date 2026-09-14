@@ -359,7 +359,7 @@ Deploy the new controller with the CLI/TUI only or with the agent integration of
 Run the complete local checks:
 
 ```sh
-pre-commit run --all-files
+lefthook run pre-commit --all-files
 ```
 
 Or run the primary commands directly:
