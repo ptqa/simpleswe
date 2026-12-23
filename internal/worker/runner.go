@@ -31,7 +31,7 @@ type Runner struct {
 const (
 	validationFixPromptLimit = 32 << 10
 	streamChunkBytes         = 8 << 10
-	baseWorkflowInstructions = "You own all repository and forge actions for this task. Read the immutable task manifest from $SIMPLESWE_TASK_MANIFEST_PATH for the exact provider, repository, base branch, task branch, requested pull-request title, and any existing pull-request number. Edit the repository, commit all intended changes, commit and push the task branch, and create or update the pull request through the configured forge tooling. Write the pull-request title, body, and useful evidence yourself. For a follow-up, update only the existing pull request and its same branch. After the provider operation is complete, report the pull-request number with `simpleswe worker report --pull-request NUMBER`; report an intentional failure with `simpleswe worker report --failure REASON`."
+	baseWorkflowInstructions = "You own all repository and forge actions for this task. Read the immutable task manifest from $SIMPLESWE_TASK_MANIFEST_PATH for the exact provider, repository, base branch, task branch, requested pull-request title, and any existing pull-request number. Edit the repository, commit all intended changes, commit and push the task branch, and create or update the pull request through the configured forge tooling. Write the pull-request title, body, and useful evidence yourself. For a follow-up, update only the existing pull request and its same branch; if it requests no repository change, leave the branch as it is and report the existing pull-request number. Never add a file or commit only to record verification or to have something to push. After the provider operation is complete, report the pull-request number with `simpleswe worker report --pull-request NUMBER`; report an intentional failure with `simpleswe worker report --failure REASON`."
 )
 
 // Run clones the task repository, invokes OpenCode, validates its changes,
@@ -289,7 +289,8 @@ func verifyPublishedCandidate(ctx context.Context, manifest protocol.TaskManifes
 	if _, err := run([]string{"git", "merge-base", "--is-ancestor", startCommit, "HEAD"}); err != nil {
 		return protocol.Event{}, commandFailure(ctx, "verify attempt start is ancestor of task branch", err)
 	}
-	if head == startCommit {
+	// A follow-up may only need a reply, so an unchanged pull request is valid.
+	if head == startCommit && manifest.ExistingPullRequestNumber == 0 {
 		return protocol.Event{}, fmt.Errorf("%w: OpenCode did not modify the repository", ErrNoChanges)
 	}
 	if expectedCommit != "" && head != expectedCommit {

@@ -127,6 +127,8 @@ test "$(cat base.txt)" = "expected base"
 		"You own all repository and forge actions",
 		"commit and push the task branch",
 		"create or update the pull request",
+		"if it requests no repository change, leave the branch as it is",
+		"Never add a file or commit only to record verification",
 		"simpleswe worker report --pull-request",
 	} {
 		if !strings.Contains(opencodeOutput, want) {
@@ -669,12 +671,14 @@ mv "$SIMPLESWE_WORKER_RESULT_PATH.tmp" "$SIMPLESWE_WORKER_RESULT_PATH"
 	}
 }
 
-func TestRunnerFollowUpRequiresDescendantChangeFromFetchedTaskBranch(t *testing.T) {
+func TestRunnerFollowUpAcceptsUnchangedOrDescendantOfFetchedTaskBranch(t *testing.T) {
 	for _, test := range []struct {
 		name, action, want string
+		unchanged          bool
 	}{
 		{name: "destination base advanced", action: "printf 'follow-up\\n' > follow-up.txt; git add follow-up.txt; git commit -m 'fix: follow up'; git push origin HEAD:refs/heads/simpleswe/task-42"},
-		{name: "no-op", want: "no changes detected"},
+		{name: "reply only", unchanged: true},
+		{name: "uncommitted change", action: "printf 'dirty\\n' > dirty.txt", want: "worktree must be clean"},
 		{name: "rewritten history", action: "git checkout --orphan rewritten >/dev/null 2>&1; git rm -rf . >/dev/null 2>&1; printf 'rewritten\\n' > rewritten.txt; git add rewritten.txt; git commit -m 'fix: rewrite'; git branch -M simpleswe/task-42; git push --force origin HEAD:refs/heads/simpleswe/task-42", want: "ancestor"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -718,8 +722,8 @@ mv "$SIMPLESWE_WORKER_RESULT_PATH.tmp" "$SIMPLESWE_WORKER_RESULT_PATH"
 				t.Fatalf("valid follow-up after destination advance: %v", err)
 			}
 			head := gitOutput(t, "--git-dir", fixture.remote, "rev-parse", "refs/heads/"+runnerTaskBranch)
-			if head == startCommit {
-				t.Fatal("valid follow-up did not advance the fetched task branch")
+			if unchanged := head == startCommit; unchanged != test.unchanged {
+				t.Fatalf("follow-up left task branch unchanged = %t, want %t", unchanged, test.unchanged)
 			}
 			gitRun(t, "--git-dir", fixture.remote, "merge-base", "--is-ancestor", startCommit, head)
 		})
